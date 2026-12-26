@@ -20,6 +20,12 @@ const {
     notFoundHandler
 } = require("./src/middleware/errorHandler");
 
+const {
+    startScheduler,
+    stopScheduler,
+    getSchedulerStatus
+} = require("./src/jobs/jobScheduler");
+
 const logger =
     require("./src/utils/safeLogger");
 
@@ -59,6 +65,10 @@ app.get("/api/health", (req, res) => {
         status: "ok",
         service: "NDR Rescue AI",
         storage: "initialized",
+
+        scheduler:
+            getSchedulerStatus().running,
+
         timestamp: new Date().toISOString()
     });
 });
@@ -86,6 +96,8 @@ const server = app.listen(PORT, () => {
     logger.info("SERVER_STARTED", {
         success: true
     });
+
+    startScheduler();
 });
 
 server.on("error", (error) => {
@@ -96,8 +108,18 @@ server.on("error", (error) => {
     process.exitCode = 1;
 });
 
+let shuttingDown = false;
+
 function shutdown() {
+    if (shuttingDown) {
+        return;
+    }
+
+    shuttingDown = true;
+
     logger.info("SERVER_SHUTDOWN_STARTED");
+
+    stopScheduler();
 
     server.close(() => {
         logger.info("SERVER_SHUTDOWN_COMPLETED");

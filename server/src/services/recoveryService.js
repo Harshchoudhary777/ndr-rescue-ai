@@ -17,12 +17,60 @@ const {
     CONVERSATION_STATUS
 } = require("../config/conversationConfig");
 
+const {
+    validateDeliveryDate
+} = require("../utils/dateValidator");
+
 const withConversationLock =
     require("./conversationLock");
 
-const logger = require("../utils/safeLogger");
+const logger =
+    require("../utils/safeLogger");
 
 const MAX_RECOVERY_ATTEMPTS = 5;
+
+function isPermanentFailure(status) {
+    return (
+        Number.isInteger(status) &&
+        status >= 400 &&
+        status < 500 &&
+        status !== 408 &&
+        status !== 429
+    );
+}
+
+function markForReview(
+    conversation,
+    operation,
+    reason
+) {
+    if (operation.action !== "opt-out") {
+        conversation.status =
+            CONVERSATION_STATUS.NEEDS_REVIEW;
+    }
+
+    if (!operation.recoveryExhausted) {
+        operation.recoveryExhausted = true;
+
+        addTimelineEvent(
+            conversation,
+            "RECOVERY_REQUIRES_REVIEW",
+            "Manual operation verification required",
+            {
+                operationId:
+                    operation.operationId,
+                reason
+            }
+        );
+
+        saveConversation(conversation);
+    }
+
+    return {
+        success: false,
+        needsReview: true
+    };
+}
 
 async function recoverOperation(
     conversationId
@@ -61,6 +109,13 @@ async function recoverOperation(
                 };
             }
 
+            if (operation.recoveryExhausted) {
+                return {
+                    success: false,
+                    skipped: true
+                };
+            }
+
             if (
                 conversation.optedOut &&
                 operation.action !== "opt-out"
@@ -82,42 +137,49 @@ async function recoverOperation(
             }
 
             if (
+                isPermanentFailure(
+                    operation.lastErrorStatus
+                )
+            ) {
+                return markForReview(
+                    conversation,
+                    operation,
+                    "PERMANENT_TMS_ERROR"
+                );
+            }
+
+            if (
                 (operation.attempts || 0) >=
                 MAX_RECOVERY_ATTEMPTS
             ) {
-                if (
-                    operation.action !== "opt-out"
-                ) {
-                    conversation.status =
-                        CONVERSATION_STATUS.NEEDS_REVIEW;
-                }
+                return markForReview(
+                    conversation,
+                    operation,
+                    "MAX_ATTEMPTS_REACHED"
+                );
+            }
 
-                if (!operation.recoveryExhausted) {
-                    operation.recoveryExhausted = true;
-
-                    addTimelineEvent(
-                        conversation,
-                        "RECOVERY_EXHAUSTED",
-                        "Manual verification required",
-                        {
-                            operationId:
-                                operation.operationId
-                        }
+            if (
+                operation.action === "reattempt"
+            ) {
+                const validation =
+                    validateDeliveryDate(
+                        operation.payload?.date
                     );
 
-                    saveConversation(conversation);
+                if (!validation.valid) {
+                    return markForReview(
+                        conversation,
+                        operation,
+                        "DELIVERY_DATE_EXPIRED"
+                    );
                 }
-
-                return {
-                    success: false,
-                    needsReview: true
-                };
             }
 
             addTimelineEvent(
                 conversation,
                 "RECOVERY_STARTED",
-                "Retrying previous operation with original ID",
+                "Retrying operation with original idempotency key",
                 {
                     operationId:
                         operation.operationId
@@ -138,15 +200,27 @@ async function recoverPendingOperations() {
         getAllConversations();
 
     const pending = conversations.filter(
-        conversation =>
-            conversation.pendingOperation ||
-            (
-                conversation.optedOut &&
-                conversation.outcome !== "opt_out"
-            )
+        conversation => {
+            const operation =
+                conversation.pendingOperation;
+
+            if (operation?.recoveryExhausted) {
+                return false;
+            }
+
+            return Boolean(
+                operation ||
+                (
+                    conversation.optedOut &&
+                    conversation.outcome !== "opt_out"
+                )
+            );
+        }
     );
 
     let recovered = 0;
+
+    let failed = 0;
 
     for (const conversation of pending) {
         try {
@@ -161,7 +235,16 @@ async function recoverPendingOperations() {
             ) {
                 recovered++;
             }
+
+            if (
+                !result.success &&
+                !result.skipped
+            ) {
+                failed++;
+            }
         } catch {
+            failed++;
+
             logger.error(
                 "OPERATION_RECOVERY_FAILED"
             );
@@ -170,7 +253,8 @@ async function recoverPendingOperations() {
 
     return {
         pending: pending.length,
-        recovered
+        recovered,
+        failed
     };
 }
 
