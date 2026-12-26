@@ -1,0 +1,17 @@
+const TMS_CONFIG = {
+    BASE_URL: process.env.TMS_BASE_URL,
+
+    TIMEOUT_MS: 10000,
+
+    MAX_RETRIES: 3,
+
+    BASE_RETRY_DELAY_MS: 1000,
+
+    REQUEST_INTERVAL_MS: 2100,
+
+    PAGE_SIZE: 50,
+
+    MAX_PAGES: 500
+};
+
+module.exports = TMS_CONFIG;
