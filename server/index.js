@@ -9,6 +9,9 @@ const {
 const evaluationRoutes =
     require("./src/routes/evaluationRoutes");
 
+const opsRoutes =
+    require("./src/routes/opsRoutes");
+
 const requestLogger =
     require("./src/middleware/requestLogger");
 
@@ -63,19 +66,27 @@ initializeDatabase();
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         status: "ok",
+
         service: "NDR Rescue AI",
+
         storage: "initialized",
 
         scheduler:
             getSchedulerStatus().running,
 
-        timestamp: new Date().toISOString()
+        timestamp:
+            new Date().toISOString()
     });
 });
 
 app.use(
     "/api/eval",
     evaluationRoutes
+);
+
+app.use(
+    "/api/ops",
+    opsRoutes
 );
 
 app.use(
@@ -102,7 +113,8 @@ const server = app.listen(PORT, () => {
 
 server.on("error", (error) => {
     logger.error("SERVER_START_FAILED", {
-        errorCode: error.code || "UNKNOWN"
+        errorCode:
+            error.code || "UNKNOWN"
     });
 
     process.exitCode = 1;
@@ -117,12 +129,16 @@ function shutdown() {
 
     shuttingDown = true;
 
-    logger.info("SERVER_SHUTDOWN_STARTED");
+    logger.info(
+        "SERVER_SHUTDOWN_STARTED"
+    );
 
     stopScheduler();
 
     server.close(() => {
-        logger.info("SERVER_SHUTDOWN_COMPLETED");
+        logger.info(
+            "SERVER_SHUTDOWN_COMPLETED"
+        );
 
         process.exit(0);
     });
