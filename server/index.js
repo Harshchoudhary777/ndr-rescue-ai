@@ -1,8 +1,27 @@
 const express = require("express");
 
+const path = require("node:path");
+
 const {
     initializeDatabase
 } = require("./src/storage/database");
+
+const evaluationRoutes =
+    require("./src/routes/evaluationRoutes");
+
+const requestLogger =
+    require("./src/middleware/requestLogger");
+
+const securityHeaders =
+    require("./src/middleware/securityHeaders");
+
+const {
+    errorHandler,
+    notFoundHandler
+} = require("./src/middleware/errorHandler");
+
+const logger =
+    require("./src/utils/safeLogger");
 
 const app = express();
 
@@ -22,9 +41,14 @@ if (
 
 app.disable("x-powered-by");
 
+app.use(requestLogger);
+
+app.use(securityHeaders);
+
 app.use(
     express.json({
-        limit: "32kb"
+        limit: "32kb",
+        strict: true
     })
 );
 
@@ -34,12 +58,60 @@ app.get("/api/health", (req, res) => {
     res.status(200).json({
         status: "ok",
         service: "NDR Rescue AI",
-        storage: "initialized"
+        storage: "initialized",
+        timestamp: new Date().toISOString()
     });
 });
 
-app.listen(PORT, () => {
+app.use(
+    "/api/eval",
+    evaluationRoutes
+);
+
+app.use(
+    express.static(
+        path.join(__dirname, "public")
+    )
+);
+
+app.use(notFoundHandler);
+
+app.use(errorHandler);
+
+const server = app.listen(PORT, () => {
     console.log(
-        `Server running on port ${PORT}`
+        `NDR Rescue AI running on port ${PORT}`
     );
+
+    logger.info("SERVER_STARTED", {
+        success: true
+    });
 });
+
+server.on("error", (error) => {
+    logger.error("SERVER_START_FAILED", {
+        errorCode: error.code || "UNKNOWN"
+    });
+
+    process.exitCode = 1;
+});
+
+function shutdown() {
+    logger.info("SERVER_SHUTDOWN_STARTED");
+
+    server.close(() => {
+        logger.info("SERVER_SHUTDOWN_COMPLETED");
+
+        process.exit(0);
+    });
+
+    setTimeout(() => {
+        process.exit(1);
+    }, 15000).unref();
+}
+
+process.once("SIGTERM", shutdown);
+
+process.once("SIGINT", shutdown);
+
+module.exports = app;
