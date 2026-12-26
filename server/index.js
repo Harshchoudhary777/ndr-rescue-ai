@@ -12,6 +12,9 @@ const evaluationRoutes =
 const opsRoutes =
     require("./src/routes/opsRoutes");
 
+const demoRoutes =
+    require("./src/routes/demoRoutes");
+
 const requestLogger =
     require("./src/middleware/requestLogger");
 
@@ -87,6 +90,11 @@ app.use(
 app.use(
     "/api/ops",
     opsRoutes
+);
+
+app.use(
+    "/api/demo",
+    demoRoutes
 );
 
 app.use(
