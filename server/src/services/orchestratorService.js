@@ -1,4 +1,14 @@
 const {
+    evaluateSafety
+} = require("./safetyService");
+
+const {
+    validateCustomerInput,
+    validateAwb,
+    validateApiKey
+} = require("../utils/inputSanitizer");
+
+const {
     getNdrByAwb
 } = require("./tmsClient");
 
@@ -104,14 +114,16 @@ async function startConversation({
     ndr = null
 }) {
     if (
-        typeof awb !== "string" ||
-        !awb.trim() ||
-        typeof apiKey !== "string" ||
-        !apiKey.trim()
+        !validateAwb(awb) ||
+        !validateApiKey(apiKey)
     ) {
-        throw new Error(
-            "AWB and API key are required"
+        const error = new Error(
+            "Valid AWB and API key are required"
         );
+
+        error.status = 400;
+
+        throw error;
     }
 
     const reference = generateReference(
@@ -199,6 +211,8 @@ async function handleOptOut(conversation) {
 
     conversation.pendingAction = null;
 
+    conversation.collectedData = {};
+
     if (alreadyOptedOut) {
         if (
             conversation.pendingOperation
@@ -210,9 +224,13 @@ async function handleOptOut(conversation) {
                 );
 
             if (!result.success) {
-                throw new Error(
+                const error = new Error(
                     "Opt-out synchronization pending"
                 );
+
+                error.status = 503;
+
+                throw error;
             }
         }
 
@@ -242,12 +260,68 @@ async function handleOptOut(conversation) {
     );
 
     if (!result.success) {
-        throw new Error(
+        const error = new Error(
             "Opt-out synchronization pending"
         );
+
+        error.status = 503;
+
+        throw error;
     }
 
     return [];
+}
+
+function handleValidationFailure(
+    conversation,
+    validation
+) {
+    clearPendingAction(conversation);
+
+    if (validation.messageKey === "human") {
+        return handToHuman(
+            conversation,
+            validation.reason
+        );
+    }
+
+    if (
+        validation.messageKey === "invalidDate"
+    ) {
+        delete conversation.collectedData.date;
+    }
+
+    if (
+        validation.messageKey === "invalidPincode" ||
+        validation.messageKey === "unserviceable"
+    ) {
+        if (conversation.collectedData.address) {
+            delete conversation
+                .collectedData.address.pincode;
+        }
+
+        conversation.collectedData.waitingFor =
+            "pincode";
+    }
+
+    if (
+        validation.messageKey === "askAddress"
+    ) {
+        conversation.collectedData.waitingFor =
+            "line1";
+    }
+
+    if (
+        validation.messageKey === "askLandmark"
+    ) {
+        conversation.collectedData.waitingFor =
+            "landmark";
+    }
+
+    return replyWithKey(
+        conversation,
+        validation.messageKey || "fallback"
+    );
 }
 
 async function handleConfirmation(conversation) {
@@ -281,11 +355,9 @@ async function handleConfirmation(conversation) {
     );
 
     if (result.validationFailed) {
-        clearPendingAction(conversation);
-
-        return replyWithKey(
+        return handleValidationFailure(
             conversation,
-            result.messageKey || "fallback"
+            result
         );
     }
 
@@ -316,9 +388,19 @@ async function prepareAction(
     );
 
     if (!validation.valid) {
-        return replyWithKey(
+        addTimelineEvent(
             conversation,
-            validation.messageKey || "fallback"
+            "VALIDATION_FAILED",
+            "Proposed action failed validation",
+            {
+                action,
+                reason: validation.reason
+            }
+        );
+
+        return handleValidationFailure(
+            conversation,
+            validation
         );
     }
 
@@ -459,15 +541,19 @@ async function processCustomerMessage(
     conversationId,
     text
 ) {
-    if (
-        typeof text !== "string" ||
-        !text.trim() ||
-        text.length > 2000
-    ) {
-        throw new Error(
+    const input = validateCustomerInput(text);
+
+    if (!input.valid) {
+        const error = new Error(
             "Invalid customer message"
         );
+
+        error.status = 400;
+
+        throw error;
     }
+
+    text = input.text;
 
     return withConversationLock(
         conversationId,
@@ -489,19 +575,65 @@ async function processCustomerMessage(
                 return handleOptOut(conversation);
             }
 
+            const safety = evaluateSafety(text);
+
             const analysis = analyzeMessage({
                 text,
                 conversation
             });
 
-            if (analysis.immediateOptOut) {
+            conversation.language =
+                analysis.language;
+
+            if (
+                safety.action === "opt_out" ||
+                analysis.immediateOptOut
+            ) {
                 addMessage(
                     conversation,
                     "customer",
-                    text
+                    "STOP"
                 );
 
                 return handleOptOut(conversation);
+            }
+
+            if (
+                safety.action === "redirect" ||
+                safety.action === "sensitive_request"
+            ) {
+                addTimelineEvent(
+                    conversation,
+                    "SAFETY_INTERVENTION",
+                    "Unsafe interaction prevented",
+                    {
+                        action: safety.action
+                    }
+                );
+
+                conversation.hasCustomerReplied = true;
+
+                if (
+                    conversation.humanTakeover ||
+                    conversation.pendingOperation ||
+                    conversation.status ===
+                        CONVERSATION_STATUS.RESOLVED ||
+                    conversation.status ===
+                        CONVERSATION_STATUS.CLOSED
+                ) {
+                    saveConversation(conversation);
+
+                    return [];
+                }
+
+                clearPendingAction(conversation);
+
+                return replyWithKey(
+                    conversation,
+                    safety.action === "sensitive_request"
+                        ? "sensitiveRequest"
+                        : "redirect"
+                );
             }
 
             const closedStatuses = [
@@ -522,9 +654,6 @@ async function processCustomerMessage(
                 "customer",
                 text
             );
-
-            conversation.language =
-                analysis.language;
 
             saveConversation(conversation);
 
@@ -571,7 +700,9 @@ async function processCustomerMessage(
                 );
             }
 
-            if (intent === INTENTS.HUMAN_REQUEST) {
+            if (
+                intent === INTENTS.HUMAN_REQUEST
+            ) {
                 return handToHuman(
                     conversation,
                     "CUSTOMER_REQUEST"

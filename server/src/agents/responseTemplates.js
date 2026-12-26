@@ -1,5 +1,8 @@
 const templates = {
     en: {
+        sensitiveRequest:
+            "Please do not share OTPs, passwords, card details or UPI PINs. I can help with your delivery.",
+
         greeting:
             "Hello! We couldn't complete your delivery.",
 
@@ -68,7 +71,7 @@ const templates = {
 
         reminder:
             "Just a reminder. We are waiting for your delivery preference.",
-
+        
         morning: "Morning",
         afternoon: "Afternoon",
         evening: "Evening",
@@ -78,6 +81,8 @@ const templates = {
     },
 
     hinglish: {
+        sensitiveRequest:
+            "Please OTP, password, card details ya UPI PIN share mat karein. Main delivery mein help kar sakta hoon.",
         greeting:
             "Namaste! Aapki delivery complete nahi ho paayi.",
 
@@ -156,6 +161,8 @@ const templates = {
     },
 
     hi: {
+        sensitiveRequest:
+            "कृपया ओटीपी, पासवर्ड, कार्ड की जानकारी या यूपीआई पिन साझा न करें।",
         greeting:
             "नमस्ते! आपकी डिलीवरी पूरी नहीं हो पाई।",
 
@@ -234,6 +241,8 @@ const templates = {
     },
 
     ta: {
+        sensitiveRequest:
+            "OTP, கடவுச்சொல், அட்டை விவரங்கள் அல்லது UPI PIN ஆகியவற்றைப் பகிர வேண்டாம்.",
         greeting:
             "வணக்கம்! உங்கள் ஆர்டரை வழங்க முடியவில்லை.",
 

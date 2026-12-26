@@ -34,6 +34,18 @@ async function executePendingOperation(conversation) {
     const isOptOut =
         operation.action === "opt-out";
 
+    if (conversation.optedOut && !isOptOut) {
+        throw new Error(
+            "Customer has opted out"
+        );
+    }
+
+    if (conversation.humanTakeover && !isOptOut) {
+        throw new Error(
+            "Human takeover is active"
+        );
+    }
+
     operation.status = "processing";
 
     operation.attempts =
@@ -67,6 +79,9 @@ async function executePendingOperation(conversation) {
 
         operation.lastFailureAt =
             new Date().toISOString();
+
+        operation.lastErrorStatus =
+            error.status || 503;
 
         conversation.status = isOptOut
             ? CONVERSATION_STATUS.OPTED_OUT
@@ -121,6 +136,8 @@ async function executePendingOperation(conversation) {
 
     conversation.collectedData = {};
 
+    conversation.humanTakeover = false;
+
     addTimelineEvent(
         conversation,
         "WRITE_SUCCESS",
@@ -150,9 +167,21 @@ async function commitAction(
         );
     }
 
-    if (conversation.optedOut && action !== "opt_out") {
+    if (
+        conversation.optedOut &&
+        action !== "opt_out"
+    ) {
         throw new Error(
             "Customer has opted out"
+        );
+    }
+
+    if (
+        conversation.humanTakeover &&
+        action !== "opt_out"
+    ) {
+        throw new Error(
+            "Human takeover is active"
         );
     }
 
@@ -169,6 +198,12 @@ async function commitAction(
         );
     }
 
+    if (action !== "opt_out") {
+        payload = structuredClone(
+            conversation.pendingAction.payload
+        );
+    }
+
     const validation = await validateAction(
         action,
         payload,
@@ -176,6 +211,18 @@ async function commitAction(
     );
 
     if (!validation.valid) {
+        addTimelineEvent(
+            conversation,
+            "WRITE_VALIDATION_FAILED",
+            "Write-back blocked by validation",
+            {
+                action,
+                reason: validation.reason
+            }
+        );
+
+        saveConversation(conversation);
+
         return {
             success: false,
             validationFailed: true,
