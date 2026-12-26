@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Relay | Customer Experience</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <link rel="stylesheet" href="/css/demo.css">
+</head>
+
+<body>
+
+    <header class="demo-header">
+
+        <div class="demo-brand">
+            <div class="brand-icon">R</div>
+
+            <div>
+                <h2>Relay</h2>
+                <p>NDR Rescue AI</p>
+            </div>
+        </div>
+
+        <a href="/" class="back-link">
+            ← Operations Console
+        </a>
+
+    </header>
+
+    <main class="demo-main">
+
+        <section class="demo-heading">
+
+            <span class="eyebrow">
+                INTERACTIVE CUSTOMER EXPERIENCE
+            </span>
+
+            <h1>Rescue a failed delivery</h1>
+
+            <p>
+                Choose a delivery scenario and experience
+                the multilingual recovery agent.
+            </p>
+
+        </section>
+
+        <div class="demo-notice">
+            Simulation mode · No real shipment changes.
+            Please use fictional customer details.
+        </div>
+
+        <div class="demo-layout">
+
+            <aside class="demo-card">
+
+                <h3>Delivery scenario</h3>
+
+                <label for="scenario">
+                    Failure reason
+                </label>
+
+                <select id="scenario">
+                    <option value="CUSTOMER_NOT_REACHABLE">
+                        Customer unreachable
+                    </option>
+
+                    <option value="ADDRESS_ISSUE">
+                        Incorrect address
+                    </option>
+
+                    <option value="FUTURE_DELIVERY_REQUESTED">
+                        Reschedule delivery
+                    </option>
+
+                    <option value="CUSTOMER_REFUSED">
+                        Customer refused
+                    </option>
+
+                    <option value="COD_NOT_READY">
+                        Cash unavailable
+                    </option>
+                </select>
+
+                <label for="language">
+                    Preferred language
+                </label>
+
+                <select id="language">
+                    <option value="en">English</option>
+                    <option value="hinglish">Hinglish</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="ta">தமிழ்</option>
+                </select>
+
+                <button
+                    class="primary-btn full-width"
+                    id="startDemo"
+                >
+                    Start new conversation
+                </button>
+
+                <div class="divider"></div>
+
+                <h3>Shipment information</h3>
+
+                <div id="demoShipment"></div>
+
+                <div class="divider"></div>
+
+                <h3>Try an example</h3>
+
+                <div id="suggestions"></div>
+
+            </aside>
+
+            <section class="demo-chat">
+
+                <header class="demo-chat-header">
+
+                    <div class="agent-avatar">
+                        R
+                    </div>
+
+                    <div>
+                        <h3>Relay Delivery Assistant</h3>
+                        <p id="agentStatus">
+                            Ready
+                        </p>
+                    </div>
+
+                </header>
+
+                <div
+                    class="demo-messages"
+                    id="demoMessages"
+                    aria-live="polite"
+                ></div>
+
+                <div
+                    id="typingIndicator"
+                    class="typing hidden"
+                >
+                    Processing your message...
+                </div>
+
+                <form
+                    id="demoMessageForm"
+                    class="demo-message-form"
+                >
+
+                    <input
+                        id="demoInput"
+                        maxlength="2000"
+                        placeholder="Type a message"
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button
+                        type="submit"
+                        id="demoSend"
+                        class="send-button"
+                    >
+                        ➤
+                    </button>
+
+                </form>
+
+            </section>
+
+            <aside class="demo-card">
+
+                <h3>Agent decisions</h3>
+
+                <div class="decision-box">
+
+                    <span>Detected intent</span>
+
+                    <strong id="demoIntent">
+                        Waiting
+                    </strong>
+
+                </div>
+
+                <div class="decision-box">
+
+                    <span>Classification score</span>
+
+                    <strong id="demoConfidence">
+                        —
+                    </strong>
+
+                </div>
+
+                <div class="decision-box">
+
+                    <span>Conversation status</span>
+
+                    <strong id="demoStatus">
+                        —
+                    </strong>
+
+                </div>
+
+                <div class="decision-box outcome-box">
+
+                    <span>Shipment outcome</span>
+
+                    <strong id="demoOutcome">
+                        Pending
+                    </strong>
+
+                </div>
+
+                <div class="divider"></div>
+
+                <h3>Activity timeline</h3>
+
+                <div
+                    class="timeline"
+                    id="demoTimeline"
+                ></div>
+
+            </aside>
+
+        </div>
+
+        <p
+            class="error-text"
+            id="demoError"
+            role="alert"
+        ></p>
+
+    </main>
+
+    <script src="/js/demo.js" defer></script>
+
+</body>
+
+</html>
