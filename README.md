@@ -4,6 +4,28 @@
 
 Relay helps a last-mile operations team handle failed deliveries. Customers can propose a new slot, fix an address, request online payment or confirm a return. The team can review the shipment timeline, step in and resume automation.
 
+[Architecture diagram, data model and trade-offs](ARCHITECTURE.md) · [Environment template](server/.env.example) · [AI usage log](#ai-usage-log)
+
+## Test logins
+
+| Reviewer path | Access |
+|---|---|
+| [Public customer chat](https://relay-ndr-rescue-ai.onrender.com/demo.html) | No login. The landing page also offers **Explore customer demo**. This is simulation mode. |
+| Hosted evaluation endpoints | No dashboard token. Use your own sandbox AWB and TMS key for the first request, then the returned conversation ID. |
+| Operations console | Operator token required. No shared public operator password. For local testing, use the OPS_TOKEN generated in the setup below. |
+
+## Feature status
+
+| Area | Status and scope |
+|---|---|
+| Discovery | [Pilot scope, metrics and risks](docs/discovery.md) |
+| TMS | Sandbox polling, pagination, retries, rate limiting and idempotent writes implemented. |
+| Conversation and outcomes | English, Hinglish, Hindi and Tamil. Reschedule, correct address, request prepaid, confirm RTO, opt out, remind and escalate. |
+| Operations | Protected filters, timelines, metrics, takeover, operator replies and resume. |
+| Safety | Input checks, metadata allowlist, PII masking, restricted-promise checks and encrypted state. |
+| Evaluation and cost | Offline replay and configurable cost model. Verified delivery costs require downstream data. |
+| Extras | Serviceability checks and Hindi/Tamil script replies implemented. Per-brand policy configuration and outbound voice are outside this build. |
+
 ## Review in two minutes
 
 1. Open the **customer demo** without signing in. Use fictional data. Choose Customer unreachable, then enter `Bhai kal subah delivery kar dena` on a day when tomorrow is a valid delivery day. Check the proposed date and slot before replying `Haan bhai confirm kar do`. Sundays are excluded.
@@ -73,3 +95,14 @@ The supplied development set improved from **256/300 to 300/300** after address 
 ## Deployment boundaries
 
 The public web chat is a simulation. The evaluator talks to the hosted sandbox. Authenticated operators can take control of sandbox conversations. There is no real WhatsApp transport, payment processor or outbound voice integration. The current single-process deployment uses encrypted files and in-process locks. A free-host restart can discard local history and interrupt reminders. Use durable shared state, worker coordination and delivery receipts before a production rollout.
+
+## AI usage log
+
+| Work | How I used ChatGPT and Codex | How I checked the result |
+|---|---|---|
+| Discovery and design | Organized the kickoff constraints and explored workflow and storage trade-offs. | Compared the scope with the pilot brief and kept shipment actions behind validation and consent. |
+| Implementation | Drafted Node services, multilingual rules, UI components and error-handling paths with AI assistance. | Exercised live sandbox workflows and inspected TMS status and timeline changes. |
+| Debugging | Investigated rejected Hinglish confirmations, contaminated address fields and lost write responses. | Replayed the failing turns, compared individual address fields and verified a single rescheduling event after retries. |
+| Evaluation and reporting | Built the offline harness, analyzed failure groups and prepared documentation. | Reran the same 300 supplied cases after fixes. Recorded simulated dependencies and separate live checks in the [pilot review](docs/pilot-review.md). |
+
+AI assisted development. The deployed classifier runs locally. I used the TMS record to verify actions, including the distinction between a payment link being sent and a payment being settled.
