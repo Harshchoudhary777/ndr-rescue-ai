@@ -1,10 +1,9 @@
 function getISTDate(offset = 0, now = Date.now()) {
     const IST_OFFSET = 5.5 * 60 * 60 * 1000;
-
     const DAY = 24 * 60 * 60 * 1000;
 
     const date = new Date(
-        now + IST_OFFSET + (offset * DAY)
+        now + IST_OFFSET + offset * DAY
     );
 
     return date.toISOString().slice(0, 10);
@@ -91,93 +90,207 @@ function extractSlot(text) {
     return null;
 }
 
+function normalizeText(text) {
+    return String(text || "")
+        .normalize("NFC")
+        .replace(/\s+/gu, " ")
+        .trim();
+}
+
+function cleanField(value) {
+    return normalizeText(value)
+        .replace(/^[,;:\s]+/gu, "")
+        .replace(/[,;:.।\s]+$/gu, "")
+        .trim();
+}
+
 function extractPincode(text) {
-    const match = text.match(
-        /\b\d{5,7}\b/
+    const message = normalizeText(text);
+
+    const matches = message.match(
+        /\b[1-9]\d{5}\b/g
     );
 
-    return match ? match[0] : null;
+    if (!matches) {
+        return null;
+    }
+
+    const unique = [...new Set(matches)];
+
+    return unique.length === 1
+        ? unique[0]
+        : null;
+}
+
+function removeAddressInstructions(text) {
+    let clean = normalizeText(text);
+
+    const prefixes = [
+        /^(?:please\s+)?(?:change|update|correct|modify)\s+(?:my\s+)?(?:delivery\s+)?address\s*(?:to|as|is|:|-)?\s*/iu,
+
+        /^(?:my\s+)?(?:correct|new|updated|full|complete|delivery)\s+address\s*(?:is|:|-)?\s*/iu,
+
+        /^(?:my\s+)?address\s+is\s+wrong[.,]?\s*(?:it is|correct address is)?\s*/iu,
+
+        /^(?:my\s+)?address\s*(?:is|:|-)\s*/iu,
+
+        /^(?:please\s+)?deliver\s+(?:it\s+)?(?:to|at)\s+/iu,
+
+        /^(?:mera|meri)\s+(?:naya\s+|sahi\s+)?(?:address|pata)\s*(?:hai|:|-)?\s*/iu,
+
+        /^address\s+galat\s+hai[.,]?\s*/iu,
+
+        /^missing\s+tha[.,]?\s*/iu,
+
+        /^(?:मेरा\s+)?(?:सही\s+|नया\s+)?पता\s+गलत\s+है[।.]?\s*/u,
+
+        /^(?:मेरा\s+)?(?:सही\s+|नया\s+)?पता\s*(?:है|:|-)?\s*/u,
+
+        /^முகவரி\s+தவறு[.]?\s*/u,
+
+        /^(?:எனது\s+)?(?:புதிய\s+)?முகவரி\s*[:\-]?\s*/u
+    ];
+
+    for (let pass = 0; pass < 3; pass++) {
+        const previous = clean;
+
+        for (const pattern of prefixes) {
+            clean = clean.replace(pattern, "");
+        }
+
+        clean = clean.trim();
+
+        if (clean === previous) {
+            break;
+        }
+    }
+
+    return cleanField(clean);
+}
+
+function removePincodeFragments(text) {
+    return cleanField(
+        normalizeText(text)
+
+            // Remove PIN labels, including malformed PINs.
+            .replace(
+                /(?:\bpin\s*code\b|\bpin\b|पिन\s*कोड|पिनकोड|பின்கோடு)\s*(?:is|hai|है|:|-)?\s*\d+/giu,
+                " "
+            )
+
+            // Remove standalone six-digit PINs.
+            .replace(
+                /\b\d{6}\b/gu,
+                " "
+            )
+
+            // Remove malformed trailing PIN-like fragments.
+            .replace(
+                /[,;]\s*\d{5,7}\s*$/gu,
+                ""
+            )
+
+            .replace(/\s+,/gu, ",")
+            .replace(/,\s*,/gu, ",")
+    );
 }
 
 function extractAddress(text) {
+    const message = normalizeText(text);
+
     const result = {};
 
-    const pincode = extractPincode(text);
+    const pincode = extractPincode(message);
 
     if (pincode) {
         result.pincode = pincode;
     }
 
-    let clean = text.trim();
+    // A PIN-only reply must preserve previously
+    // collected address and landmark information.
+    if (
+        /^(?:(?:my\s+)?(?:correct\s+|new\s+)?(?:pin\s*code|pin|पिनकोड|பின்கோடு)\s*(?:is|hai|है|:|-)?\s*)?\d{1,10}[.!।]?$/iu.test(message)
+    ) {
+        return result;
+    }
 
-    clean = clean.replace(
-        /^.*?(?:address is wrong[.]\s*it is\s*|full address\s*:|address galat hai[.]|missing tha[.]|पता गलत है।|முகவரி தவறு[.]|my address is\s*|address is\s*|address\s*:)/iu,
-        ""
-    );
+    let clean = removeAddressInstructions(message);
 
-    clean = clean.replace(
-        /[,\s]*(?:pin(?:code)?|pin code|पिनकोड|பின்கோடு)?[\s:\-]*\b\d{5,7}\b.*$/iu,
-        ""
-    ).trim();
+    clean = removePincodeFragments(clean);
 
-    const landmarkParts = clean.split(
-        /,?\s+(?:near|landmark)\s*[:\-]?\s+/iu
-    );
+    if (!clean) {
+        return result;
+    }
 
-    if (landmarkParts[1]) {
-        result.landmark = landmarkParts[1]
-            .trim()
-            .replace(/[,.]+$/, "");
+    const landmarkPattern =
+        /(?:^|[,\s;]+)(?:landmark|near|opposite|लैंडमार्क|लैंडमार्क है|அடையாளம்)\s*(?:is|hai|है|:|-)?\s+/iu;
 
-        clean = landmarkParts[0];
+    const landmarkMatch = landmarkPattern.exec(clean);
+
+    if (landmarkMatch) {
+        const start = landmarkMatch.index;
+
+        const end =
+            start + landmarkMatch[0].length;
+
+        const landmark = cleanField(
+            clean.slice(end)
+        );
+
+        if (landmark) {
+            result.landmark = landmark;
+        }
+
+        clean = cleanField(
+            clean.slice(0, start)
+        );
     } else if (
         /ke paas|के पास|அருகில்/iu.test(clean)
     ) {
         const parts = clean.split(",");
 
-        const landmark = parts.pop();
+        const lastPart = parts.pop();
 
-        result.landmark = landmark
-            .replace(
+        const landmark = cleanField(
+            lastPart.replace(
                 /ke paas|के पास|அருகில்/giu,
                 ""
             )
-            .trim();
+        );
 
-        clean = parts.join(",");
-    } else if (
-        /^(near|landmark)\s*[:\s]/iu.test(clean)
-    ) {
-        result.landmark = clean.replace(
-            /^(near|landmark)\s*[:\s]+/iu,
-            ""
-        ).trim();
+        if (landmark) {
+            result.landmark = landmark;
+        }
 
-        clean = "";
+        clean = cleanField(
+            parts.join(",")
+        );
     }
 
+    clean = cleanField(clean);
+
     if (
-        /\d/.test(clean) &&
         clean.length >= 2 &&
-        !/^\d{5,7}$/.test(clean)
+        /\d/u.test(clean) &&
+        !/^\d{5,7}$/u.test(clean)
     ) {
-        result.line1 = clean
-            .replace(/[,.]+$/, "")
-            .trim();
+        result.line1 = clean;
     }
 
     return result;
 }
 
 function extractEntities(text, now = Date.now()) {
+    const message = normalizeText(text);
+
     return {
-        date: extractDate(text, now),
+        date: extractDate(message, now),
 
-        slot: extractSlot(text),
+        slot: extractSlot(message),
 
-        pincode: extractPincode(text),
+        pincode: extractPincode(message),
 
-        address: extractAddress(text)
+        address: extractAddress(message)
     };
 }
 

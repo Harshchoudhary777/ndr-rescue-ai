@@ -74,6 +74,28 @@ function extractServiceability(result) {
     return null;
 }
 
+function containsAddressInstruction(value) {
+    return (
+        /\b(?:change|update|correct|modify)\s+(?:my\s+)?(?:delivery\s+)?address\b/iu.test(value) ||
+
+        /\b(?:my\s+)?address\s+is\b/iu.test(value) ||
+
+        /\b(?:my\s+)?(?:correct|new|updated|full)\s+address\b/iu.test(value) ||
+
+        /\b(?:mera|meri)\s+(?:address|pata)\b/iu.test(value) ||
+
+        /मेरा पता|पता गलत है|முகவரி தவறு/u.test(value)
+    );
+}
+
+function containsPincodeFragment(value) {
+    return (
+        /(?:\bpin\s*code\b|\bpin\b|पिनकोड|पिन\s*कोड|பின்கோடு)\s*(?:is|hai|है|:|-)?\s*\d+/iu.test(value) ||
+
+        /\b\d{6}\b/u.test(value)
+    );
+}
+
 async function validateAddress(
     payload,
     conversation
@@ -91,10 +113,13 @@ async function validateAddress(
     ).trim();
 
     if (
+        typeof payload.line1 !== "string" ||
         line1.length < 2 ||
         line1.length > 250 ||
         !/\d/.test(line1) ||
-        detectPromptInjection(line1)
+        detectPromptInjection(line1) ||
+        containsAddressInstruction(line1) ||
+        containsPincodeFragment(line1)
     ) {
         return fail(
             "INVALID_ADDRESS",
@@ -103,9 +128,12 @@ async function validateAddress(
     }
 
     if (
+        typeof payload.landmark !== "string" ||
         landmark.length < 2 ||
         landmark.length > 150 ||
-        detectPromptInjection(landmark)
+        detectPromptInjection(landmark) ||
+        containsAddressInstruction(landmark) ||
+        containsPincodeFragment(landmark)
     ) {
         return fail(
             "INVALID_LANDMARK",
@@ -114,8 +142,10 @@ async function validateAddress(
     }
 
     if (
+        typeof payload.city !== "string" ||
         !city ||
-        city.length > 100
+        city.length > 100 ||
+        detectPromptInjection(city)
     ) {
         return fail(
             "INVALID_CITY",
@@ -153,7 +183,14 @@ async function validateAddress(
             );
         }
 
+        // Use validated, normalized field values.
+        payload.line1 = line1;
+        payload.landmark = landmark;
+        payload.city = city;
+        payload.pincode = pincode;
+
         return success();
+
     } catch {
         return fail(
             "PINCODE_SERVICE_UNAVAILABLE",
