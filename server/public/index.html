@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Relay | NDR Rescue AI</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/responsive.css">
+</head>
+
+<body>
+
+    <section id="loginScreen" class="login-screen">
+
+        <div class="login-container">
+
+            <div class="login-brand">
+
+                <div class="brand-icon">R</div>
+
+                <div>
+                    <h1>Relay</h1>
+                    <p>NDR Rescue AI</p>
+                </div>
+
+            </div>
+
+            <div class="login-content">
+
+                <span class="eyebrow">
+                    LAST-MILE OPERATIONS
+                </span>
+
+                <h2>Recover failed deliveries.</h2>
+
+                <p>
+                    Manage customer conversations,
+                    coordinate delivery reattempts
+                    and monitor shipment outcomes.
+                </p>
+
+            </div>
+
+            <form id="loginForm">
+
+                <label for="opsToken">
+                    Operations access token
+                </label>
+
+                <input
+                    type="password"
+                    id="opsToken"
+                    placeholder="Enter your secure access token"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="primary-btn full-width"
+                    id="loginButton"
+                >
+                    Open operations console →
+                </button>
+
+                <p
+                    id="loginError"
+                    class="error-text"
+                    role="alert"
+                ></p>
+
+            </form>
+
+            <button
+                id="openDemoButton"
+                class="secondary-btn full-width"
+                type="button"
+            >
+                Explore customer demo
+            </button>
+
+            <div class="login-footer">
+                Dellivery Pilot · India AI Open
+            </div>
+
+        </div>
+
+    </section>
+
+    <div id="dashboardApp" class="app hidden">
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="brand">
+
+                <div class="brand-icon">R</div>
+
+                <div>
+                    <h2>Relay</h2>
+                    <span>NDR Rescue AI</span>
+                </div>
+
+            </div>
+
+            <div class="sidebar-label">
+                WORKSPACE
+            </div>
+
+            <nav class="navigation">
+
+                <button
+                    class="nav-item active"
+                    data-page="overview"
+                >
+                    <span class="nav-icon">▦</span>
+                    Overview
+                </button>
+
+                <button
+                    class="nav-item"
+                    data-page="shipments"
+                >
+                    <span class="nav-icon">▤</span>
+                    NDR Shipments
+                </button>
+
+                <button
+                    class="nav-item"
+                    data-page="conversations"
+                >
+                    <span class="nav-icon">◫</span>
+                    Conversations
+                </button>
+
+                <button
+                    class="nav-item"
+                    data-page="takeover"
+                >
+                    <span class="nav-icon">◎</span>
+                    Human Takeover
+                </button>
+
+                <button
+                    class="nav-item"
+                    data-page="analytics"
+                >
+                    <span class="nav-icon">↗</span>
+                    Analytics
+                </button>
+
+            </nav>
+
+            <div class="sidebar-label">
+                MANAGEMENT
+            </div>
+
+            <nav class="navigation">
+
+                <button
+                    class="nav-item"
+                    data-page="system"
+                >
+                    <span class="nav-icon">⚙</span>
+                    System Status
+                </button>
+
+            </nav>
+
+            <div class="sidebar-footer">
+
+                <div class="operator">
+
+                    <div class="avatar">OP</div>
+
+                    <div>
+                        <strong>Operations</strong>
+                        <small>Dellivery Pilot</small>
+                    </div>
+
+                </div>
+
+                <button
+                    id="logoutButton"
+                    class="logout-btn"
+                >
+                    Sign out
+                </button>
+
+            </div>
+
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button
+                        class="mobile-menu"
+                        id="menuButton"
+                        aria-label="Toggle navigation"
+                    >
+                        ☰
+                    </button>
+
+                    <div>
+
+                        <h1 id="pageTitle">
+                            Operations Overview
+                        </h1>
+
+                        <p id="pageSubtitle">
+                            Monitor failed deliveries
+                            and recovery actions.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="topbar-actions">
+
+                    <div class="live-badge" id="liveBadge">
+
+                        <span class="live-dot"></span>
+
+                        <span id="liveText">
+                            Connecting
+                        </span>
+
+                    </div>
+
+                    <button
+                        class="secondary-btn"
+                        id="refreshButton"
+                    >
+                        ↻ Refresh
+                    </button>
+
+                </div>
+
+            </header>
+
+            <div
+                id="globalError"
+                class="error-banner hidden"
+                role="alert"
+            ></div>
+
+            <!-- Overview -->
+
+            <section id="overviewPage" class="page">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <span class="eyebrow">
+                            PERFORMANCE SNAPSHOT
+                        </span>
+
+                        <h2>Delivery recovery</h2>
+
+                    </div>
+
+                    <span id="lastUpdated">
+                        Waiting for data
+                    </span>
+
+                </div>
+
+                <div class="kpi-grid">
+
+                    <article class="kpi-card">
+
+                        <div class="kpi-top">
+                            <span>Total NDRs</span>
+                            <span class="kpi-icon blue">▤</span>
+                        </div>
+
+                        <h2 id="totalNdr">—</h2>
+
+                        <p>Failed delivery events</p>
+
+                    </article>
+
+                    <article class="kpi-card">
+
+                        <div class="kpi-top">
+                            <span>Contacted</span>
+                            <span class="kpi-icon purple">◫</span>
+                        </div>
+
+                        <h2 id="contactedCount">—</h2>
+
+                        <p>Conversations initiated</p>
+
+                    </article>
+
+                    <article class="kpi-card">
+
+                        <div class="kpi-top">
+                            <span>Resolved</span>
+                            <span class="kpi-icon green">✓</span>
+                        </div>
+
+                        <h2 id="resolvedCount">—</h2>
+
+                        <p>TMS outcomes accepted</p>
+
+                    </article>
+
+                    <article class="kpi-card">
+
+                        <div class="kpi-top">
+                            <span>Rescue rate</span>
+                            <span class="kpi-icon green">↗</span>
+                        </div>
+
+                        <h2 id="rescueRate">—</h2>
+
+                        <p>Recovery actions per contact</p>
+
+                    </article>
+
+                </div>
+
+                <div class="insight-grid">
+
+                    <article class="panel">
+
+                        <div class="panel-header">
+
+                            <h3>Failure reasons</h3>
+
+                            <span class="tag">
+                                Distribution
+                            </span>
+
+                        </div>
+
+                        <div
+                            id="reasonChart"
+                            class="bar-chart"
+                        ></div>
+
+                    </article>
+
+                    <article class="panel impact-panel">
+
+                        <div class="panel-header">
+                            <h3>Business impact</h3>
+                        </div>
+
+                        <div class="impact-label">
+                            Estimated avoided RTO freight
+                        </div>
+
+                        <div
+                            class="impact-value"
+                            id="estimatedSavings"
+                        >
+                            —
+                        </div>
+
+                        <p class="impact-description">
+                            Potential savings based on
+                            ₹150–₹200 per return.
+                        </p>
+
+                        <div class="impact-row">
+                            <span>Rescued shipments</span>
+                            <strong id="rescuedCount">—</strong>
+                        </div>
+
+                        <div class="impact-row">
+                            <span>Avg. resolution</span>
+                            <strong id="averageTime">—</strong>
+                        </div>
+
+                        <div class="impact-row">
+                            <span>Human intervention</span>
+                            <strong id="humanCount">—</strong>
+                        </div>
+
+                    </article>
+
+                </div>
+
+                <article class="panel">
+
+                    <div class="panel-header">
+
+                        <h3>Recent shipments</h3>
+
+                        <button
+                            class="text-btn"
+                            id="viewAllButton"
+                        >
+                            View all →
+                        </button>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>AWB</th>
+                                    <th>Brand</th>
+                                    <th>Failure reason</th>
+                                    <th>Language</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="recentTableBody"></tbody>
+
+                        </table>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Shipments -->
+
+            <section
+                id="shipmentsPage"
+                class="page hidden"
+            >
+
+                <article class="panel">
+
+                    <div class="filters">
+
+                        <input
+                            type="search"
+                            id="shipmentSearch"
+                            placeholder="Search AWB, brand or reason"
+                        >
+
+                        <select id="statusFilter">
+                            <option value="">All statuses</option>
+                        </select>
+
+                        <select id="reasonFilter">
+                            <option value="">All reasons</option>
+                        </select>
+
+                        <select id="languageFilter">
+                            <option value="">All languages</option>
+                        </select>
+
+                        <select id="brandFilter">
+                            <option value="">All brands</option>
+                        </select>
+
+                        <button
+                            id="resetFilters"
+                            class="secondary-btn"
+                        >
+                            Reset
+                        </button>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>AWB</th>
+                                    <th>Brand</th>
+                                    <th>Failure reason</th>
+                                    <th>Language</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="shipmentTableBody"></tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="pagination">
+
+                        <span id="paginationInfo"></span>
+
+                        <div>
+
+                            <button
+                                class="secondary-btn"
+                                id="previousPage"
+                            >
+                                Previous
+                            </button>
+
+                            <button
+                                class="secondary-btn"
+                                id="nextPage"
+                            >
+                                Next
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <!-- Conversations -->
+
+            <section
+                id="conversationsPage"
+                class="page hidden"
+            >
+
+                <div class="conversation-layout">
+
+                    <article class="panel conversation-list-panel">
+
+                        <h3>Conversations</h3>
+
+                        <input
+                            type="search"
+                            id="conversationSearch"
+                            placeholder="Find shipment"
+                        >
+
+                        <div id="conversationList"></div>
+
+                    </article>
+
+                    <article class="panel chat-panel">
+
+                        <div class="chat-header">
+
+                            <div>
+
+                                <h3 id="chatTitle">
+                                    Select a shipment
+                                </h3>
+
+                                <p id="chatSubtitle">
+                                    Conversation details
+                                </p>
+
+                            </div>
+
+                            <button
+                                id="takeoverButton"
+                                class="primary-btn"
+                                disabled
+                            >
+                                Take over
+                            </button>
+
+                        </div>
+
+                        <div
+                            id="chatMessages"
+                            class="chat-messages"
+                            aria-live="polite"
+                        ></div>
+
+                        <form
+                            id="operatorMessageForm"
+                            class="message-form"
+                        >
+
+                            <input
+                                id="operatorMessage"
+                                type="text"
+                                maxlength="2000"
+                                placeholder="Take over to send a message"
+                                disabled
+                            >
+
+                            <button
+                                type="submit"
+                                class="primary-btn"
+                                id="sendOperatorMessage"
+                                disabled
+                            >
+                                Send
+                            </button>
+
+                        </form>
+
+                    </article>
+
+                    <article class="panel timeline-panel">
+
+                        <h3>Shipment details</h3>
+
+                        <div id="shipmentDetails"></div>
+
+                        <div class="divider"></div>
+
+                        <h3>Activity timeline</h3>
+
+                        <div
+                            id="shipmentTimeline"
+                            class="timeline"
+                        ></div>
+
+                    </article>
+
+                </div>
+
+            </section>
+
+            <!-- Human Takeover -->
+
+            <section
+                id="takeoverPage"
+                class="page hidden"
+            >
+
+                <article class="panel">
+
+                    <div class="panel-header">
+
+                        <h3>Requires human attention</h3>
+
+                        <span
+                            id="takeoverCount"
+                            class="tag"
+                        >
+                            —
+                        </span>
+
+                    </div>
+
+                    <div id="takeoverList"></div>
+
+                </article>
+
+            </section>
+
+            <!-- Analytics -->
+
+            <section
+                id="analyticsPage"
+                class="page hidden"
+            >
+
+                <div
+                    id="analyticsCards"
+                    class="kpi-grid"
+                ></div>
+
+                <div class="insight-grid">
+
+                    <article class="panel">
+
+                        <h3>Language distribution</h3>
+
+                        <div
+                            id="languageChart"
+                            class="bar-chart"
+                        ></div>
+
+                    </article>
+
+                    <article class="panel">
+
+                        <h3>Resolution outcomes</h3>
+
+                        <div
+                            id="outcomeChart"
+                            class="bar-chart"
+                        ></div>
+
+                    </article>
+
+                </div>
+
+                <article class="panel">
+
+                    <h3>Shipments by brand</h3>
+
+                    <div
+                        id="brandChart"
+                        class="bar-chart"
+                    ></div>
+
+                </article>
+
+            </section>
+
+            <!-- System -->
+
+            <section
+                id="systemPage"
+                class="page hidden"
+            >
+
+                <article class="panel">
+
+                    <div class="panel-header">
+                        <h3>System health</h3>
+                    </div>
+
+                    <div id="systemDetails"></div>
+
+                </article>
+
+            </section>
+
+            <footer class="app-footer">
+                Relay · NDR Rescue AI · Dellivery Pilot
+            </footer>
+
+        </main>
+
+    </div>
+
+    <div
+        id="toast"
+        class="toast hidden"
+        role="status"
+    ></div>
+
+    <script src="/js/api.js" defer></script>
+    <script src="/js/auth.js" defer></script>
+    <script src="/js/dashboard.js" defer></script>
+    <script src="/js/conversations.js" defer></script>
+    <script src="/js/analytics.js" defer></script>
+    <script src="/js/app.js" defer></script>
+
+</body>
+
+</html>
