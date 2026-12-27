@@ -126,6 +126,17 @@ function removeAddressInstructions(text) {
     let clean = normalizeText(text);
 
     const prefixes = [
+        // Additional address introductions.
+        /^(?:the\s+|my\s+)?address\s+(?:is\s+)?(?:wrong|incorrect)[.,!]\s*(?:it\s+is|the\s+correct\s+address\s+is|it\s+should\s+be)?\s*[:\-]?\s*/iu,
+
+        /^(?:the\s+|my\s+)?(?:house|flat|building)\s*(?:no\.?|number)\s+(?:is\s+)?(?:missing|incorrect|wrong)[.,!]?\s*/iu,
+
+        /^(?:ghar|house|flat)\s+ka\s+(?:number|no\.?)\s+(?:missing|galat)\s+(?:tha|hai)[.,!]?\s*/iu,
+
+        /^(?:here\s+is\s+)?(?:my\s+)?(?:full|complete|correct|updated|new)\s+address\s*(?:is|:|-)?\s*/iu,
+
+        /^(?:sorry[,.]?\s*)?(?:the\s+)?correct\s+address\s*(?:is|:|-)?\s*/iu,
+
         /^(?:please\s+)?(?:change|update|correct|modify)\s+(?:my\s+)?(?:delivery\s+)?address\s*(?:to|as|is|:|-)?\s*/iu,
 
         /^(?:my\s+)?(?:correct|new|updated|full|complete|delivery)\s+address\s*(?:is|:|-)?\s*/iu,

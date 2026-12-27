@@ -269,7 +269,37 @@ async function handleOptOut(conversation) {
         throw error;
     }
 
-    return [];
+    
+    const optOutAcknowledgement = {
+        en: "You have been opted out. You will receive no further automated messages.",
+
+        hinglish: "Aapko opt out kar diya gaya hai. Ab aapko automated messages nahi bheje jayenge.",
+
+        hi: "आपके अनुरोध पर संदेश बंद कर दिए गए हैं। अब आपको कोई स्वचालित संदेश नहीं भेजा जाएगा।",
+
+        ta: "உங்கள் கோரிக்கையின்படி செய்திகள் நிறுத்தப்பட்டுள்ளன. இனி தானியங்கி செய்திகள் அனுப்பப்படாது."
+    };
+
+    const acknowledgement =
+        optOutAcknowledgement[conversation.language] ||
+        optOutAcknowledgement.en;
+
+    addMessage(
+        conversation,
+        "agent",
+        acknowledgement
+    );
+
+    addTimelineEvent(
+        conversation,
+        "OPT_OUT_ACKNOWLEDGED",
+        "One-time opt-out acknowledgement issued"
+    );
+
+    saveConversation(conversation);
+
+    return [{ text: acknowledgement }];
+
 }
 
 function handleValidationFailure(
