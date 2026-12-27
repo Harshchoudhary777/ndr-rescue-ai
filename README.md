@@ -106,3 +106,13 @@ The public web chat is a simulation. The evaluator talks to the hosted sandbox. 
 | Evaluation and reporting | Built the offline harness, analyzed failure groups and prepared documentation. | Reran the same 300 supplied cases after fixes. Recorded simulated dependencies and separate live checks in the [pilot review](docs/pilot-review.md). |
 
 AI assisted development. The deployed classifier runs locally. I used the TMS record to verify actions, including the distinction between a payment link being sent and a payment being settled.
+
+## Repository authorship
+
+This project was developed individually by Harsh Choudhary.
+The first 13 commits inherited a previously configured Git
+identity on my development machine. I corrected the local
+Git configuration after noticing the mismatch.
+
+A .mailmap entry records the attribution correction while
+preserving the original commit history for review.
